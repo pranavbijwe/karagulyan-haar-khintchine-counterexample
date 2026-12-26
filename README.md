@@ -104,12 +104,15 @@ Note on arithmetic: $`B_{21/10}^{21/10} \approx 1.0383505578`$ itself is slightl
 | Strict Lean audit (forbidden tokens, `autoImplicit`, exhaustive axioms) | `python3 verify/audit_lean.py lean/KaragulyanHaarCounterexample.lean --strict-warnings --require-autoimplicit-false` | PASS (0 warnings, no uninhabited structures) |
 | One-command replay | `bash verify/replay.sh` | exit 0 iff all pass |
 
-What is formally verified in standalone Lean 4 versus 256-bit numerical certification is stated explicitly: Lean 4 kernel-verifies all 16 dyadic Haar evaluations, zero mean, all martingale-difference vanishings, exact Parseval, exact $`|M|`$ multiplicities, $`\|S(M)\|_\infty < 1`$, all exact integer 10th-power lower bounds and the average $`1.03869925`$, and exact $`p = 2, 4`$ controls. The Gaussian constant comparison $`B_{21/10}^{21/10}\|S(M)\|_\infty^{21/10} < 1.038348`$ is certified by 256-bit `mpmath.iv` (independently cross-checked against direct Gaussian quadrature and exact moments $`B_2^2 = 1`$, $`B_4^4 = 3`$, $`B_6^6 = 15`$).
+### Scope of Lean 4 Formalization
+
+- **Formally kernel-checked in Lean 4 (`lean/KaragulyanHaarCounterexample.lean`, zero Mathlib, 36 theorems):** Explicitly defines the scaled rational coefficients `coeff` (`Den = 50000`) and the 4-level dyadic Haar system `h` on `Fin 16`, and kernel-checks `M_leaf_table`, `S2_leaf_table`, zero mean (`M_sum_zero`), vanishing conditional expectations on all parent dyadic blocks at levels 1–4 (`martingale_lvl1`..`martingale_lvl4`), exact $`L^2`$ Parseval (`parseval`, `M_sq_sum_exact`), exact leaf multiplicities (`M_mag_count_*`, `S2_count_*`), the supremum bound $`S^2 \le 2499992003/50000^2 < 1`$ (`S2_le_max`, `S2_lt_Den_sq`, `S2_max_attained`), all leafwise cleared-denominator 10th-power inequalities $`L_i^{10} \cdot 50000^{21} \le |M_{\mathrm{scaled}}(i)|^{21} \cdot 10^{60}`$ (`pow_lb_*`, `leaf_pow_lower_bounds`), the average lower bound $`16 \cdot 1038699 < \sum L_i = 16619188`$ and comparison against `1038348` (`Lvec_sum_exact`, `average_lower_bound`, `average_exceeds_rhs_upper_bound`), and the exact integer $`p = 2, 4`$ positive controls (`p2_control`, `p4_control`, `M_fourth_sum_exact`, combined in `main_certificate`).
+- **Proved in prose / verified computationally outside Lean 4:** Real $`L^p`$ norms, fractional powers $`|x|^{21/10}`$, the Gamma function, and the Gaussian Khintchine constant $`B_p = 2^{1/2}(\Gamma((p+1)/2)/\sqrt{\pi})^{1/p}`$ are **not** defined inside Lean 4. The inequality $`B_{21/10}^{21/10}\,\|S(M)\|_\infty^{21/10} < 1038348/10^6`$, the certified strict gap $`\Delta(21/10) > 0`$, the violation window $`p \in [2.01, 2.13]`$, the $`p = 3, 6`$ positive controls, and all 7 Red-Beam controls are certified outside Lean 4 by 256-bit interval arithmetic (`mpmath.iv`) in `verify/verify_karagulyan.py`. The bridge from the dyadic Haar sum to discrete martingales and the scope discussion of Theorem 1.1 remain in prose in `PROOF.md`.
 
 ## Repository Layout
 
 - `PROOF.md` — complete proof, exact coefficient and leaf tables, both certificates, scope clarification, positive and Red-Beam controls.
-- `lean/KaragulyanHaarCounterexample.lean` — standalone zero-Mathlib Lean 4.37.1 formalization.
+- `lean/KaragulyanHaarCounterexample.lean` — standalone zero-Mathlib Lean 4.37.1 finite-Haar and integer-certificate core.
 - `verify/verify_karagulyan.py` — exact `Fraction` + 256-bit `mpmath.iv` verifier.
 - `verify/audit_lean.py` — deterministic Lean 4 audit gate.
 - `verify/replay.sh` — one-command replay.
